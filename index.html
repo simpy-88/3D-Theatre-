@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumina Cinema — 3D Theatre Seat Simulator</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- LEFT PANEL: 2D Seat Map & Selected Seat Controls -->
+    <aside id="seat-panel" class="left-panel" aria-label="2D Seat Selection Panel">
+      <header class="panel-brand">
+        <span class="brand-eyebrow">Hall 01 · Dolby Atmos</span>
+        <h1 class="brand-title">Lumina Cinema</h1>
+      </header>
+
+      <!-- Rectangular 2D Seat Map Container -->
+      <section class="seat-map-card" aria-label="2D Seat Map">
+        <div class="seat-map-screen" aria-hidden="true">
+          <div class="screen-arc"></div>
+          <span class="screen-label">SCREEN</span>
+        </div>
+
+        <div id="seat-map-2d" class="seat-map-scroll">
+          <!-- Populated dynamically from the shared 3D seat data -->
+        </div>
+
+        <div class="seat-map-legend" aria-label="Seat Availability Legend">
+          <div class="legend-item">
+            <span class="legend-swatch available" aria-hidden="true"></span>
+            <span>Available</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch selected" aria-hidden="true"></span>
+            <span>Selected</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch unavailable" aria-hidden="true"></span>
+            <span>Unavailable</span>
+          </div>
+        </div>
+        <p class="capacity-summary" id="capacity-summary">160 seats · — available</p>
+      </section>
+
+      <!-- Selected Seat Summary & Actions -->
+      <section class="selection-card" aria-label="Selected Seat Information">
+        <div class="selection-header">
+          <div>
+            <p class="panel-eyebrow">Selected Seat</p>
+            <h2 id="selected-seat-heading" class="selected-seat-heading">None Selected</h2>
+          </div>
+          <span id="selected-status-pill" class="status-pill neutral">Select Seat</span>
+        </div>
+
+        <div id="seat-details" class="seat-details-grid">
+          <div class="detail-cell">
+            <span class="detail-label">Row</span>
+            <span id="detail-row" class="detail-value">—</span>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-label">Seat Number</span>
+            <span id="detail-number" class="detail-value">—</span>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-label">Section</span>
+            <span id="detail-section" class="detail-value">—</span>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-label">Distance</span>
+            <span id="detail-distance" class="detail-value">—</span>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-label">Viewing Angle</span>
+            <span id="detail-angle" class="detail-value">—</span>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-label">Sightline</span>
+            <span id="detail-sightline" class="detail-value accent">—</span>
+          </div>
+        </div>
+
+        <div class="panel-actions">
+          <button id="btn-view-seat" class="btn btn-primary" type="button" disabled>
+            View From This Seat
+          </button>
+          <div class="action-row">
+            <button id="btn-back-auditorium" class="btn btn-secondary" type="button" disabled>
+              Back to Auditorium
+            </button>
+            <button id="btn-reset-camera" class="btn btn-ghost" type="button">
+              Reset View
+            </button>
+          </div>
+        </div>
+
+        <div class="shortcut-row">
+          <span><kbd>Enter</kbd> Seat view</span>
+          <span><kbd>Esc</kbd> Overview</span>
+          <span><kbd>R</kbd> Reset</span>
+        </div>
+      </section>
+    </aside>
+
+    <!-- RIGHT PANEL: Interactive 3D Auditorium Viewport -->
+    <main class="viewport-container" aria-label="Interactive 3D Cinema Auditorium">
+      <div id="canvas-container" class="canvas-container"></div>
+
+      <!-- Subtle Mode Pill & Bottom Control Hint -->
+      <div id="mode-indicator" class="mode-indicator" aria-live="polite">
+        <span class="mode-dot"></span>
+        <span id="mode-label">Auditorium Overview</span>
+      </div>
+
+      <div id="interaction-hint" class="interaction-hint">
+        Drag to look around | Scroll to zoom
+      </div>
+
+      <!-- Temporary notice when attempting to select an unavailable 3D seat -->
+      <div id="selection-notice" class="selection-notice hidden" role="status" aria-live="polite"></div>
+
+      <!-- Hover Tooltip -->
+      <div id="seat-tooltip" class="seat-tooltip hidden" role="tooltip">
+        <div class="tooltip-seat" id="tooltip-seat">Row E · Seat 8</div>
+        <div class="tooltip-meta">
+          <span class="tooltip-status" id="tooltip-status">Available</span>
+          <span class="tooltip-sep">·</span>
+          <span class="tooltip-dist" id="tooltip-dist">10.7 m</span>
+        </div>
+      </div>
+
+      <!-- Loading & Error Overlay -->
+      <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
+        <div class="loading-card" id="loading-card">
+          <div class="loading-spinner" id="loading-spinner" aria-hidden="true"></div>
+          <div class="loading-error-icon hidden" id="loading-error-icon" aria-hidden="true">!</div>
+          <p class="loading-title" id="loading-title">Preparing Hall 01</p>
+          <p class="loading-sub" id="loading-status">Initializing 3D cinema simulator…</p>
+          <div class="loading-progress" id="loading-progress-wrap" aria-hidden="true">
+            <div class="loading-progress-bar" id="loading-progress-bar"></div>
+          </div>
+          <p class="loading-error-detail hidden" id="loading-error-detail"></p>
+          <button id="btn-retry-load" class="btn btn-primary loading-retry-btn hidden" type="button">
+            Retry
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Non-module bootstrap guard: runs even if ES modules or CDN imports fail (e.g. file:// CORS block) -->
+  <script>
+    (function () {
+      const overlay = document.getElementById("loading-overlay");
+      const card = document.getElementById("loading-card");
+      const spinner = document.getElementById("loading-spinner");
+      const errIcon = document.getElementById("loading-error-icon");
+      const titleEl = document.getElementById("loading-title");
+      const statusEl = document.getElementById("loading-status");
+      const progressWrap = document.getElementById("loading-progress-wrap");
+      const progressBar = document.getElementById("loading-progress-bar");
+      const detailEl = document.getElementById("loading-error-detail");
+      const retryBtn = document.getElementById("btn-retry-load");
+
+      let failed = false;
+      let ready = false;
+      let retryHandler = null;
+      let watchdogTimer = null;
+
+      function setProgress(percent, message) {
+        if (failed || ready) return;
+        const clamped = Math.max(0, Math.min(100, percent));
+        if (progressBar) progressBar.style.width = clamped + "%";
+        if (statusEl && message) statusEl.textContent = message;
+      }
+
+      function showError(heading, summary, detail) {
+        if (ready) return;
+        failed = true;
+        clearTimeout(watchdogTimer);
+        console.error("[Lumina Cinema] Initialization failed:", heading, summary, detail || "");
+        if (overlay) {
+          overlay.classList.remove("hidden");
+          overlay.setAttribute("role", "alert");
+        }
+        if (card) card.classList.add("is-error");
+        if (spinner) spinner.classList.add("hidden");
+        if (errIcon) errIcon.classList.remove("hidden");
+        if (progressWrap) progressWrap.classList.add("hidden");
+        if (titleEl) titleEl.textContent = heading || "Unable to Load Hall 01";
+        if (statusEl) statusEl.textContent = summary || "An error occurred while initializing the 3D auditorium.";
+        if (detailEl) {
+          if (detail) {
+            detailEl.textContent = detail;
+            detailEl.classList.remove("hidden");
+          } else {
+            detailEl.classList.add("hidden");
+          }
+        }
+        if (retryBtn) retryBtn.classList.remove("hidden");
+      }
+
+      function resetForRetry() {
+        failed = false;
+        ready = false;
+        window.__CINEMA_READY__ = false;
+        if (overlay) {
+          overlay.classList.remove("hidden");
+          overlay.setAttribute("role", "status");
+        }
+        if (card) card.classList.remove("is-error");
+        if (spinner) spinner.classList.remove("hidden");
+        if (errIcon) errIcon.classList.add("hidden");
+        if (progressWrap) progressWrap.classList.remove("hidden");
+        if (progressBar) progressBar.style.width = "6%";
+        if (titleEl) titleEl.textContent = "Preparing Hall 01";
+        if (statusEl) statusEl.textContent = "Retrying 3D initialization…";
+        if (detailEl) {
+          detailEl.textContent = "";
+          detailEl.classList.add("hidden");
+        }
+        if (retryBtn) retryBtn.classList.add("hidden");
+        startWatchdog();
+      }
+
+      function hide() {
+        if (failed) return;
+        ready = true;
+        window.__CINEMA_READY__ = true;
+        clearTimeout(watchdogTimer);
+        if (progressBar) progressBar.style.width = "100%";
+        if (overlay) overlay.classList.add("hidden");
+      }
+
+      function startWatchdog() {
+        clearTimeout(watchdogTimer);
+        watchdogTimer = setTimeout(function () {
+          if (!ready && !failed) {
+            showError(
+              "Hall 01 Timed Out",
+              "The 3D modules or WebGL scene took too long to initialize.",
+              "Check your internet connection (Three.js loads from cdn.jsdelivr.net) and inspect the browser console (F12) for blocked scripts or WebGL errors."
+            );
+          }
+        }, 12000);
+      }
+
+      if (retryBtn) {
+        retryBtn.addEventListener("click", function () {
+          if (typeof retryHandler === "function") {
+            resetForRetry();
+            retryHandler();
+          } else {
+            window.location.reload();
+          }
+        });
+      }
+
+      window.__CINEMA_READY__ = false;
+      window.__CINEMA_LOADER__ = {
+        setProgress: setProgress,
+        showError: showError,
+        hide: hide,
+        setRetryHandler: function (fn) { retryHandler = fn; },
+      };
+
+      window.addEventListener("error", function (event) {
+        if (ready) return;
+        if (window.location.protocol === "file:") return;
+        const msg = event.message || "Failed to load a required script module.";
+        showError(
+          "Unable to Load Hall 01",
+          "A script or 3D module failed to load or execute.",
+          msg
+        );
+      });
+
+      window.addEventListener("unhandledrejection", function (event) {
+        if (ready) return;
+        const reason = event.reason ? (event.reason.message || String(event.reason)) : "Unhandled promise rejection.";
+        showError(
+          "Unable to Load Hall 01",
+          "An unexpected error interrupted 3D startup.",
+          reason
+        );
+      });
+
+      if (window.location.protocol === "file:") {
+        showError(
+          "Local Server Required",
+          "Modern browsers block Three.js ES modules when opening index.html directly via file://.",
+          "Open a terminal in C:\\Users\\Bharadvaj\\Documents\\3dt and run:\npython -m http.server 8123\nThen visit: http://127.0.0.1:8123"
+        );
+      } else {
+        setProgress(8, "Loading Three.js & auditorium modules…");
+        startWatchdog();
+      }
+    })();
+  </script>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
