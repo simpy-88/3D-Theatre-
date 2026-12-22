@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 /**
- * Generates a subtle woven dark cinema carpet texture for floors and stadium risers.
+ * Subtle dark woven acoustic carpet matching the low-key IMAX floor & stepped risers.
  */
 export function createCarpetTexture() {
   const size = 256;
@@ -10,65 +10,53 @@ export function createCarpetTexture() {
   canvas.height = size;
   const ctx = canvas.getContext("2d");
 
-  ctx.fillStyle = "#181920";
+  ctx.fillStyle = "#161922";
   ctx.fillRect(0, 0, size, size);
 
-  // Subtle geometric micro-weave pattern
-  for (let y = 0; y < size; y += 2) {
-    for (let x = 0; x < size; x += 2) {
+  // Fine patterned dot/weave texture visible under subtle blue aisle wash
+  for (let y = 0; y < size; y += 4) {
+    for (let x = 0; x < size; x += 4) {
       const n = Math.random();
-      const base = 18 + Math.floor(n * 14);
-      const warm = ((x + y) % 8 === 0) ? 5 : 0;
-      ctx.fillStyle = `rgb(${base + warm}, ${base + 1}, ${base + 7})`;
-      ctx.fillRect(x, y, 2, 2);
+      const base = 18 + Math.floor(n * 12);
+      const blueTint = ((x + y) % 16 === 0) ? 10 : 4;
+      ctx.fillStyle = `rgb(${base}, ${base + 2}, ${base + blueTint})`;
+      ctx.fillRect(x, y, 3, 3);
     }
-  }
-
-  // Faint diagonal acoustic carpet motif
-  ctx.strokeStyle = "rgba(110, 38, 52, 0.08)";
-  ctx.lineWidth = 1;
-  for (let i = -size; i < size * 2; i += 24) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i + size, size);
-    ctx.stroke();
   }
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(8, 8);
+  texture.repeat.set(12, 12);
   return texture;
 }
 
 /**
- * Generates a textured dark fabric acoustic wall panel map.
+ * Matte charcoal-black acoustic fabric panel texture for side and rear walls.
  */
 export function createAcousticPanelTexture() {
-  const width = 256;
-  const height = 256;
+  const size = 256;
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext("2d");
 
-  ctx.fillStyle = "#171a22";
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = "#111319";
+  ctx.fillRect(0, 0, size, size);
 
-  // Fine vertical acoustic rib shading
-  for (let x = 0; x < width; x += 4) {
-    const shade = x % 8 === 0 ? 28 : 19;
-    ctx.fillStyle = `rgb(${shade}, ${shade + 2}, ${shade + 7})`;
-    ctx.fillRect(x, 0, 2, height);
+  // Vertical fabric acoustic rib variation
+  for (let x = 0; x < size; x += 4) {
+    const shade = x % 8 === 0 ? 22 : 15;
+    ctx.fillStyle = `rgb(${shade}, ${shade + 1}, ${shade + 5})`;
+    ctx.fillRect(x, 0, 2, size);
   }
 
-  // Subtle fabric noise
-  for (let i = 0; i < 1800; i++) {
-    const x = Math.random() * width;
-    const y = Math.random() * height;
-    const alpha = Math.random() * 0.05;
-    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+  // Subtle matte grain
+  for (let i = 0; i < 2000; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.035})`;
     ctx.fillRect(x, y, 2, 2);
   }
 
@@ -76,63 +64,70 @@ export function createAcousticPanelTexture() {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(2, 2);
+  texture.repeat.set(4, 3);
   return texture;
 }
 
 /**
- * Generates a brushed dark walnut/charcoal slat texture for wall fins.
+ * Heavy pleated matte-black velvet curtain texture flanking the IMAX screen.
  */
-export function createWoodSlatTexture() {
+export function createCurtainTexture() {
+  const width = 256;
+  const height = 256;
   const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 512;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d");
 
-  const grad = ctx.createLinearGradient(0, 0, 128, 0);
-  grad.addColorStop(0, "#241914");
-  grad.addColorStop(0.5, "#3a271d");
-  grad.addColorStop(1, "#1f1511");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 128, 512);
-
-  for (let x = 0; x < 128; x += 3) {
-    ctx.fillStyle = `rgba(255, 215, 175, ${Math.random() * 0.04})`;
-    ctx.fillRect(x, 0, 1, 512);
+  for (let x = 0; x < width; x++) {
+    const fold = 0.5 + 0.5 * Math.sin((x / width) * Math.PI * 18);
+    const v = Math.floor(6 + fold * 14);
+    ctx.fillStyle = `rgb(${v}, ${v + 1}, ${v + 3})`;
+    ctx.fillRect(x, 0, 1, height);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2, 1);
   return texture;
 }
 
 /**
- * Generates an illuminated aisle row label plaque texture (e.g. "A", "B", ... "J").
+ * Iconic backlit blue-white "IMAX" rear wall signage texture modeled after the reference photo.
  */
-export function createRowLabelTexture(letter) {
+export function createRearImaxSignTexture() {
+  const width = 1024;
+  const height = 256;
   const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d");
 
-  ctx.fillStyle = "#101218";
-  ctx.fillRect(0, 0, 128, 128);
+  ctx.clearRect(0, 0, width, height);
 
-  // Subtle recessed border
-  ctx.strokeStyle = "rgba(240, 180, 76, 0.72)";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(8, 8, 112, 112);
-
-  // Warm backlit letter
-  ctx.shadowColor = "rgba(255, 188, 78, 0.85)";
-  ctx.shadowBlur = 14;
-  ctx.fillStyle = "#ffcf75";
-  ctx.font = "700 72px 'Inter', 'Segoe UI', system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(letter, 64, 68);
+  ctx.font = "800 186px 'Inter', 'Arial Black', 'Segoe UI', system-ui, sans-serif";
+
+  // Wide cyan-blue wall halo behind letters
+  ctx.save();
+  ctx.shadowColor = "rgba(46, 154, 255, 0.95)";
+  ctx.shadowBlur = 34;
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = "#48b6ff";
+  drawSpacedText(ctx, "IMAX", width / 2 - 14, height / 2 + 6, 46);
+  ctx.restore();
+
+  // Crisp glowing face
+  ctx.fillStyle = "#e8f6ff";
+  drawSpacedText(ctx, "IMAX", width / 2 - 14, height / 2 + 6, 46);
+
+  // Subtle registered mark ®
+  ctx.font = "700 28px 'Inter', 'Segoe UI', system-ui, sans-serif";
+  ctx.fillStyle = "#b8e4ff";
+  ctx.fillText("®", width / 2 + 345, height / 2 - 58);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -140,7 +135,36 @@ export function createRowLabelTexture(letter) {
 }
 
 /**
- * Generates a glowing classic green fire EXIT sign texture.
+ * Classic subtle illuminated aisle row letter plaque (A–P).
+ */
+export function createRowLabelTexture(letter) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 96;
+  canvas.height = 96;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#0b101b";
+  ctx.fillRect(0, 0, 96, 96);
+
+  ctx.strokeStyle = "rgba(68, 148, 255, 0.78)";
+  ctx.lineWidth = 5;
+  ctx.strokeRect(7, 7, 82, 82);
+
+  ctx.shadowColor = "rgba(64, 156, 255, 0.85)";
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = "#a8d2ff";
+  ctx.font = "700 52px 'Inter', 'Segoe UI', system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(letter, 48, 50);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/**
+ * Clean green fire EXIT sign texture.
  */
 export function createExitSignTexture() {
   const canvas = document.createElement("canvas");
@@ -148,15 +172,15 @@ export function createExitSignTexture() {
   canvas.height = 96;
   const ctx = canvas.getContext("2d");
 
-  ctx.fillStyle = "#082919";
+  ctx.fillStyle = "#062115";
   ctx.fillRect(0, 0, 256, 96);
 
-  ctx.strokeStyle = "#39d98a";
+  ctx.strokeStyle = "#33cf82";
   ctx.lineWidth = 5;
   ctx.strokeRect(6, 6, 244, 84);
 
-  ctx.shadowColor = "#39d98a";
-  ctx.shadowBlur = 12;
+  ctx.shadowColor = "#33cf82";
+  ctx.shadowBlur = 10;
   ctx.fillStyle = "#8dffbe";
   ctx.font = "700 50px 'Inter', 'Segoe UI', system-ui, sans-serif";
   ctx.textAlign = "center";
@@ -169,40 +193,13 @@ export function createExitSignTexture() {
 }
 
 /**
- * Creates a small subtle metallic seat-number badge texture (e.g. "8").
- */
-export function createSeatNumberTexture(num) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext("2d");
-
-  ctx.fillStyle = "#181a20";
-  ctx.fillRect(0, 0, 64, 64);
-
-  ctx.strokeStyle = "rgba(240, 180, 76, 0.38)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(3, 3, 58, 58);
-
-  ctx.fillStyle = "#e6d8be";
-  ctx.font = "600 32px 'Inter', 'Segoe UI', system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(String(num), 32, 34);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-/**
- * Creates an animated movie-like CinemaScope display using HTML5 CanvasTexture.
- * Renders an atmospheric sci-fi orbital horizon, volumetric light shafts, twinkling stars,
- * subtle nebula drift, cinematic letterbox title, and returns a dynamic ambient bounce color.
+ * Animated silver-blue 1.90:1 IMAX screen display inspired by the reference photo:
+ * restrained realistic screen brightness with soft silver vignette, subtle blue light sweeps,
+ * and crisp IMAX centerpiece typography (not over-saturated neon).
  */
 export function createAnimatedScreenTexture() {
   const width = 1024;
-  const height = 432; // Matches 2.37:1 CinemaScope ratio
+  const height = 540; // Exact 1.90:1 digital IMAX ratio
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -213,220 +210,107 @@ export function createAnimatedScreenTexture() {
   texture.minFilter = THREE.LinearFilter;
   texture.magFilter = THREE.LinearFilter;
 
-  // Deterministic starfield for crisp smooth parallax
-  const stars = [];
-  for (let i = 0; i < 160; i++) {
-    stars.push({
-      x: (i * 197.31) % width,
-      y: (i * 89.77) % (height * 0.72),
-      r: 0.6 + (i % 4) * 0.45,
-      speed: 2 + (i % 5) * 1.6,
-      phase: i * 0.73,
-    });
-  }
-
-  // Soft atmospheric drifting cloud wisps
-  const clouds = [
-    { x: 240, y: 240, r: 240, hue: 205, alpha: 0.22 },
-    { x: 640, y: 195, r: 280, hue: 28, alpha: 0.16 },
-    { x: 830, y: 270, r: 210, hue: 190, alpha: 0.18 },
-    { x: 460, y: 290, r: 260, hue: 34, alpha: 0.24 },
-  ];
-
-  const bounceColor = new THREE.Color(0x4b749e);
+  const bounceColor = new THREE.Color(0x4b77ad);
 
   function renderFrame(elapsedSeconds) {
     const t = elapsedSeconds;
 
-    // 1. Deep cinematic twilight sky gradient
-    const sky = ctx.createLinearGradient(0, 0, 0, height);
-    sky.addColorStop(0.0, "#050914");
-    sky.addColorStop(0.42, "#0d1b33");
-    sky.addColorStop(0.68, "#1e3a5c");
-    sky.addColorStop(0.82, "#b36b38");
-    sky.addColorStop(0.92, "#f0a95b");
-    sky.addColorStop(1.0, "#1d1416");
-    ctx.fillStyle = sky;
+    // 1. Silver-screen matte gradient (realistic bright-center falloff like a real IMAX projection)
+    const bg = ctx.createRadialGradient(
+      width * 0.5, height * 0.44, 40,
+      width * 0.5, height * 0.5, width * 0.62
+    );
+    bg.addColorStop(0.0, "#dce6f2");
+    bg.addColorStop(0.32, "#8ca4be");
+    bg.addColorStop(0.68, "#29394e");
+    bg.addColorStop(1.0, "#0b111a");
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, width, height);
 
-    // 2. Twinkling parallax stars
-    for (let i = 0; i < stars.length; i++) {
-      const s = stars[i];
-      const sx = (s.x + t * s.speed * 0.6) % width;
-      const twinkle = 0.45 + 0.55 * Math.sin(t * 1.6 + s.phase);
-      ctx.fillStyle = `rgba(235, 244, 255, ${twinkle * 0.85})`;
-      ctx.beginPath();
-      ctx.arc(sx, s.y, s.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // 2. Subtle sweeping cyan-blue atmospheric ribbons inspired by the screen-facing reference photo
+    const leftX = width * 0.14 + Math.sin(t * 0.32) * 38;
+    const leftY = height * 0.58 + Math.cos(t * 0.25) * 18;
+    const leftGlow = ctx.createRadialGradient(leftX, leftY, 12, leftX, leftY, 270);
+    leftGlow.addColorStop(0, "rgba(76, 168, 255, 0.72)");
+    leftGlow.addColorStop(0.45, "rgba(35, 110, 215, 0.36)");
+    leftGlow.addColorStop(1, "rgba(18, 52, 120, 0)");
+    ctx.fillStyle = leftGlow;
+    ctx.fillRect(0, 0, width, height);
 
-    // 3. Drifting atmospheric nebula / clouds
+    const rightX = width * 0.72 + Math.cos(t * 0.28) * 34;
+    const rightY = height * 0.74 + Math.sin(t * 0.22) * 16;
+    const rightGlow = ctx.createRadialGradient(rightX, rightY, 10, rightX, rightY, 220);
+    rightGlow.addColorStop(0, "rgba(105, 196, 255, 0.62)");
+    rightGlow.addColorStop(0.5, "rgba(42, 125, 225, 0.24)");
+    rightGlow.addColorStop(1, "rgba(20, 60, 120, 0)");
+    ctx.fillStyle = rightGlow;
+    ctx.fillRect(0, 0, width, height);
+
+    // 3. Soft diagonal light ribbon sweeping cleanly beneath the title
     ctx.save();
-    for (let i = 0; i < clouds.length; i++) {
-      const c = clouds[i];
-      const cx = ((c.x + Math.sin(t * 0.18 + i) * 55 + width) % width);
-      const cy = c.y + Math.cos(t * 0.14 + i * 1.3) * 14;
-      const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, c.r);
-      g.addColorStop(0, `hsla(${c.hue}, 78%, 62%, ${c.alpha})`);
-      g.addColorStop(1, `hsla(${c.hue}, 78%, 40%, 0)`);
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(cx, cy, c.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // 4. Giant glowing gas planet rising off-center
-    const planetX = width * 0.52 + Math.sin(t * 0.08) * 16;
-    const planetY = height * 0.52;
-    const planetR = 132;
-
-    // Outer atmospheric rim halo
-    const halo = ctx.createRadialGradient(planetX, planetY, planetR * 0.88, planetX, planetY, planetR * 1.48);
-    halo.addColorStop(0, "rgba(122, 198, 255, 0.52)");
-    halo.addColorStop(0.55, "rgba(255, 178, 92, 0.16)");
-    halo.addColorStop(1, "rgba(255, 178, 92, 0)");
-    ctx.fillStyle = halo;
+    ctx.globalCompositeOperation = "screen";
+    const ribbon = ctx.createLinearGradient(0, height * 0.68, width, height * 0.45);
+    ribbon.addColorStop(0.0, "rgba(80, 165, 255, 0)");
+    ribbon.addColorStop(0.35 + Math.sin(t * 0.4) * 0.08, "rgba(135, 206, 255, 0.22)");
+    ribbon.addColorStop(0.6, "rgba(72, 155, 255, 0.14)");
+    ribbon.addColorStop(1.0, "rgba(72, 155, 255, 0)");
+    ctx.fillStyle = ribbon;
     ctx.beginPath();
-    ctx.arc(planetX, planetY, planetR * 1.48, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Planet body
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(planetX, planetY, planetR, 0, Math.PI * 2);
-    ctx.clip();
-
-    const pGrad = ctx.createRadialGradient(
-      planetX - 65, planetY - 58, 12,
-      planetX + 18, planetY + 25, planetR * 1.35
+    ctx.moveTo(0, height * 0.78);
+    ctx.bezierCurveTo(
+      width * 0.3, height * (0.58 + Math.sin(t * 0.35) * 0.04),
+      width * 0.65, height * (0.82 - Math.cos(t * 0.3) * 0.04),
+      width, height * 0.62
     );
-    pGrad.addColorStop(0, "#101b30");
-    pGrad.addColorStop(0.55, "#193052");
-    pGrad.addColorStop(0.84, "#5d90bd");
-    pGrad.addColorStop(0.95, "#ffd08a");
-    pGrad.addColorStop(1, "#fff1d0");
-    ctx.fillStyle = pGrad;
-    ctx.fillRect(planetX - planetR, planetY - planetR, planetR * 2, planetR * 2);
-
-    // Subtle atmospheric cloud bands on the planet
-    for (let b = -4; b <= 4; b++) {
-      const by = planetY + b * 24 + Math.sin(t * 0.25 + b) * 5;
-      ctx.fillStyle = b % 2 === 0 ? "rgba(130, 195, 240, 0.08)" : "rgba(255, 210, 150, 0.05)";
-      ctx.fillRect(planetX - planetR, by, planetR * 2, 11);
-    }
-    ctx.restore();
-
-    // Tilted luminous orbital ring in front of the planet
-    ctx.save();
-    ctx.translate(planetX, planetY + 12);
-    ctx.rotate(-0.19);
-    const ringGrad = ctx.createLinearGradient(-260, 0, 260, 0);
-    ringGrad.addColorStop(0, "rgba(120, 195, 255, 0)");
-    ringGrad.addColorStop(0.28, "rgba(180, 224, 255, 0.42)");
-    ringGrad.addColorStop(0.5, "rgba(255, 220, 155, 0.78)");
-    ringGrad.addColorStop(0.75, "rgba(145, 205, 255, 0.36)");
-    ringGrad.addColorStop(1, "rgba(120, 195, 255, 0)");
-    ctx.strokeStyle = ringGrad;
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 258, 36, 0, Math.PI * 0.06, Math.PI * 0.94);
-    ctx.stroke();
-
-    ctx.lineWidth = 3;
-    ctx.globalAlpha = 0.65;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 276, 40, 0, Math.PI * 0.08, Math.PI * 0.92);
-    ctx.stroke();
-    ctx.restore();
-
-    // 5. Rising solar flare along the horizon ridge
-    const flareX = width * 0.52 + Math.sin(t * 0.22) * 35;
-    const flareY = height * 0.805;
-    const flare = ctx.createRadialGradient(flareX, flareY, 4, flareX, flareY, 210);
-    flare.addColorStop(0, "rgba(255, 245, 218, 0.95)");
-    flare.addColorStop(0.25, "rgba(255, 189, 98, 0.55)");
-    flare.addColorStop(1, "rgba(255, 130, 50, 0)");
-    ctx.fillStyle = flare;
-    ctx.fillRect(0, flareY - 190, width, 250);
-
-    // Anamorphic horizontal lens flare streak
-    const streak = ctx.createLinearGradient(0, flareY, width, flareY);
-    streak.addColorStop(0, "rgba(100, 190, 255, 0)");
-    streak.addColorStop(0.35, "rgba(140, 215, 255, 0.35)");
-    streak.addColorStop(0.5, "rgba(255, 240, 200, 0.85)");
-    streak.addColorStop(0.65, "rgba(140, 215, 255, 0.35)");
-    streak.addColorStop(1, "rgba(100, 190, 255, 0)");
-    ctx.fillStyle = streak;
-    ctx.fillRect(0, flareY - 3, width, 6);
-
-    // 6. Dramatic foreground mountain ridge silhouette
-    ctx.fillStyle = "#080b12";
-    ctx.beginPath();
-    ctx.moveTo(0, height);
-    ctx.lineTo(0, height * 0.82);
-    ctx.lineTo(width * 0.14, height * 0.74);
-    ctx.lineTo(width * 0.26, height * 0.81);
-    ctx.lineTo(width * 0.42, height * 0.79);
-    ctx.lineTo(width * 0.53, height * 0.84);
-    ctx.lineTo(width * 0.68, height * 0.77);
-    ctx.lineTo(width * 0.84, height * 0.73);
-    ctx.lineTo(width, height * 0.81);
-    ctx.lineTo(width, height);
+    ctx.lineTo(width, height * 0.74);
+    ctx.bezierCurveTo(
+      width * 0.65, height * 0.92,
+      width * 0.3, height * 0.72,
+      0, height * 0.9
+    );
     ctx.closePath();
     ctx.fill();
+    ctx.restore();
 
-    // Subtle glowing ridge highlight near center flare
-    ctx.strokeStyle = "rgba(255, 206, 136, 0.42)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(width * 0.26, height * 0.81);
-    ctx.lineTo(width * 0.42, height * 0.79);
-    ctx.lineTo(width * 0.53, height * 0.84);
-    ctx.lineTo(width * 0.68, height * 0.77);
-    ctx.stroke();
-
-    // 7. Gentle breathing cinema title card
-    const titlePulse = 0.78 + 0.16 * Math.sin(t * 0.55);
+    // 4. Crisp cool-blue IMAX centerpiece logo matching the reference photograph
+    const pulse = 0.92 + 0.06 * Math.sin(t * 0.8);
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.shadowColor = "rgba(0, 0, 0, 0.7)";
-    ctx.shadowBlur = 18;
-    ctx.fillStyle = `rgba(255, 246, 228, ${titlePulse})`;
-    ctx.font = "600 42px 'Inter', 'Segoe UI', system-ui, sans-serif";
-    // Manual wide letter spacing via subtle canvas transform/drawing
-    drawSpacedText(ctx, "HORIZON", width / 2, height * 0.50, 22);
+    ctx.font = "800 132px 'Inter', 'Arial Black', 'Segoe UI', system-ui, sans-serif";
+    ctx.shadowColor = "rgba(40, 130, 235, 0.42)";
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = `rgba(176, 224, 245, ${pulse})`;
+    drawSpacedText(ctx, "IMAX", width / 2 - 8, height * 0.49, 26);
 
-    ctx.shadowBlur = 10;
-    ctx.fillStyle = `rgba(232, 214, 182, ${titlePulse * 0.82})`;
-    ctx.font = "500 13px 'Inter', 'Segoe UI', system-ui, sans-serif";
-    drawSpacedText(ctx, "ECHOES OF LIGHT  ·  DOLBY ATMOS", width / 2, height * 0.605, 5.5);
+    ctx.shadowBlur = 0;
+    ctx.font = "600 18px 'Inter', 'Segoe UI', system-ui, sans-serif";
+    ctx.fillStyle = "rgba(218, 236, 252, 0.74)";
+    drawSpacedText(ctx, "PHOENIX MARKETCITY · VELACHERY", width / 2, height * 0.65, 5.5);
     ctx.restore();
 
-    // 8. Soft cinema vignette
+    // 5. Realistic dark edge vignette (screen frame integration)
     const vig = ctx.createRadialGradient(
-      width / 2, height / 2, width * 0.24,
-      width / 2, height / 2, width * 0.62
+      width / 2, height / 2, width * 0.25,
+      width / 2, height / 2, width * 0.66
     );
     vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, "rgba(0,0,0,0.48)");
+    vig.addColorStop(1, "rgba(4,7,14,0.38)");
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
 
-    // Sample subtle shifting ambient bounce color for lighting the room
+    // Subtle cool silver-blue bounce color for room illumination
     const mix = 0.5 + 0.5 * Math.sin(t * 0.35);
     bounceColor.setRGB(
-      0.34 + 0.18 * mix,
-      0.42 + 0.08 * mix,
-      0.62 - 0.12 * mix
+      0.34 + 0.06 * mix,
+      0.50 + 0.08 * mix,
+      0.74 + 0.08 * mix
     );
 
     texture.needsUpdate = true;
     return bounceColor;
   }
 
-  // Paint initial frame immediately
   renderFrame(0);
 
   return {
@@ -446,4 +330,3 @@ function drawSpacedText(ctx, text, centerX, y, spacing) {
     x += widths[i] + spacing;
   }
 }
-

@@ -1,141 +1,128 @@
 /**
- * Central configuration for the 3D Cinema Auditorium Simulator.
+ * Central configuration for the INOX LUXE IMAX — Phoenix Marketcity, Velachery 3D Simulator.
  * All dimensions are in meters (1 Three.js unit = 1 meter).
  * Coordinate convention: screen sits at -Z facing +Z; audience sits on +Z facing -Z.
+ *
+ * Screen dimensions match the published reference specs (~63.0 ft × 33.1 ft, 1.90:1 IMAX).
+ * Seating layout is an adjustable ~440-seat reference model inspired by the auditorium photos
+ * (not represented as the theatre's exact original seat map).
  */
 
 export const ROOM = {
-  width: 15.6,            // X from -7.8 to +7.8
-  halfWidth: 7.8,
-  frontWallZ: -2.0,
-  backWallZ: 18.6,
-  ceilingFrontY: 9.4,
-  ceilingBackY: 9.0,
-  stageDepth: 2.9,        // Stage from frontWallZ (-2.0) to +0.9
-  stageEndZ: 0.9,
-  stageHeight: 0.42,
+  width: 23.0,              // X from -11.5 to +11.5
+  halfWidth: 11.5,
+  frontWallZ: -2.5,
+  backWallZ: 24.4,
+  ceilingFrontY: 12.2,      // Tall hall to frame the 33.1 ft (10.09 m) IMAX screen
+  ceilingBackY: 11.8,
+  frontApronZ: 2.2,         // Open carpeted dark front apron in front of Row A
+  stageHeight: 0.28,
 };
 
 export const SCREEN = {
-  width: 12.8,            // 2.37:1 CinemaScope wide format
-  height: 5.4,
+  width: 19.2,              // 63.0 ft
+  height: 10.09,            // 33.1 ft (1.90:1 digital IMAX ratio)
   centerX: 0,
-  centerY: 3.65,
-  centerZ: -1.35,         // Center of the concave arc
-  curveDepth: 0.42,       // Subtle Dolby/IMAX concave curve toward outer edges
-  frameThickness: 0.38,
-  frameDepth: 0.22,
-};
-
-export const SEATING = {
-  rows: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"],
-  firstRowZ: 4.5,         // Row A center Z
-  rowPitch: 1.18,         // Front-to-back spacing between rows
-  rowRise: 0.36,          // Stadium elevation step per row
-  seatPitch: 0.62,        // Center-to-center horizontal seat width
-  aisleWidth: 1.2,        // Width of left and right walkways
-  leftWingCount: 3,       // Seats 1–3
-  centerBlockCount: 10,   // Seats 4–13
-  rightWingCount: 3,      // Seats 14–16
-  eyeHeight: 1.15,        // Seated eye level above row floor
-  eyeOffsetZ: 0.04,       // Slightly forward of backrest center (toward screen is -Z)
-  backWalkwayEndZ: 18.6,
-};
-
-export const SEAT_COLORS = {
-  // Neutral slate-charcoal for available seats (matches 2D seat map legend)
-  available: {
-    color: 0x454e61,
-    emissive: 0x0b0e14,
-    emissiveIntensity: 0.22,
-    roughness: 0.84,
-    metalness: 0.08,
-  },
-  availableHover: {
-    color: 0x627391,
-    emissive: 0x162947,
-    emissiveIntensity: 0.5,
-    roughness: 0.68,
-    metalness: 0.1,
-  },
-  // Luminous blue for selected seat (synchronized with 2D seat map)
-  selected: {
-    color: 0x2f7cf6,
-    emissive: 0x0d3f9c,
-    emissiveIntensity: 0.72,
-    roughness: 0.42,
-    metalness: 0.16,
-  },
-  // Muted deep red for unavailable / booked seats (matches 2D seat map legend)
-  unavailable: {
-    color: 0x6b232e,
-    emissive: 0x1a0609,
-    emissiveIntensity: 0.24,
-    roughness: 0.88,
-    metalness: 0.05,
-  },
-  unavailableHover: {
-    color: 0x7c2c38,
-    emissive: 0x240a0e,
-    emissiveIntensity: 0.34,
-    roughness: 0.82,
-    metalness: 0.06,
-  },
-  unavailableSelected: {
-    color: 0x6b232e,
-    emissive: 0x1a0609,
-    emissiveIntensity: 0.24,
-    roughness: 0.88,
-    metalness: 0.05,
-  },
+  centerY: 6.18,            // Bottom edge ~1.135 m, top edge ~11.225 m (nearly floor-to-ceiling)
+  centerZ: -1.55,           // Center of the gentle concave IMAX screen arc
+  curveDepth: 0.72,         // Subtle concave curve toward outer wings
+  frameThickness: 0.22,     // Minimal masking border (wall-to-wall IMAX aesthetic)
+  frameDepth: 0.2,
 };
 
 /**
- * Curated realistic cluster of unavailable (occupied/reserved) seats.
- * Uses `${row}${number}` IDs.
+ * Adjustable reference seating plan totaling 440 seats:
+ *   Rows A–B: 4 + 16 + 4 = 24 seats/row (48 seats)
+ *   Rows C–P: 5 + 18 + 5 = 28 seats/row (392 seats)
+ *   Total: 440 seats across 16 stadium-tiered curved rows.
  */
-export const UNAVAILABLE_SEATS = new Set([
-  "A6", "A7",
-  "B10", "B11",
-  "C5", "C6", "C14", "C15",
-  "D7", "D8", "D9", "D10",
-  "E4", "E5", "E11", "E12", "E13",
-  "F7", "F8", "F9", "F15",
-  "G2", "G3", "G8", "G9", "G10",
-  "H6", "H7", "H12", "H13",
-  "I9", "I10",
-  "J4", "J5",
-]);
-
-export const CAMERA_CONFIG = {
-  overview: {
-    position: [5.1, 6.0, 15.6],
-    target: [0.0, 3.25, 8.6],     // Centered in open air above seats for unobstructed 360° orbiting
-    fov: 58,
+export const SEATING = {
+  rows: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P"],
+  rowPlans: {
+    A: { left: 4, center: 16, right: 4 },
+    B: { left: 4, center: 16, right: 4 },
+    // Default for rows C–P
+    default: { left: 5, center: 18, right: 5 },
   },
-  seatFov: 58,
-  seatMinFov: 32,
-  seatMaxFov: 78,
-  transitionDurationMs: 920,
-  // Vertical look-around limit in seat mode (total pitch from horizon, prevents upside-down flip)
-  maxAbsolutePitch: THREE_DEG_TO_RAD(82),
-  // Keep overview camera strictly inside the auditorium walls
-  bounds: {
-    minX: -ROOM.halfWidth + 0.65,
-    maxX: ROOM.halfWidth - 0.65,
-    minY: 0.75,
-    maxY: ROOM.ceilingBackY - 0.65,
-    minZ: ROOM.stageEndZ + 0.3,
-    maxZ: ROOM.backWallZ - 0.75,
-  },
+  firstRowZ: 5.5,           // Row A center Z (at x = 0)
+  rowPitch: 1.04,           // Compact front-to-back IMAX pitch
+  rowRise: 0.42,            // Steep stadium rise for unobstructed sightlines to tall screen
+  seatPitch: 0.58,          // Realistic high-back cinema chair center-to-center spacing
+  aisleWidth: 1.5,          // Wide stepped left/right aisles with subtle blue LED edging
+  rowCurveDepth: 1.15,      // Gentle concave seating arc matching the curved IMAX screen
+  eyeHeight: 1.15,          // Seated eye level above local row floor
+  eyeOffsetZ: 0.05,         // Slightly forward of backrest center (toward screen is -Z)
+  backWalkwayEndZ: 24.4,
 };
 
-function THREE_DEG_TO_RAD(deg) {
-  return (deg * Math.PI) / 180;
+/**
+ * Helper to fetch the wing/center seat counts for any row letter.
+ */
+export function getRowPlan(rowLetter) {
+  return SEATING.rowPlans[rowLetter] || SEATING.rowPlans.default;
 }
 
 /**
- * Computes the Z position along the curved screen surface for a given world X.
+ * Color states synchronized between the 2D seat map legend and 3D InstancedMesh colors.
+ * Predominantly dark charcoal upholstery matching reference photos, with clear blue selected
+ * and muted red unavailable/booked states.
+ */
+export const SEAT_COLORS = {
+  available: 0x3b4250,
+  availableHover: 0x5c6f8e,
+  selected: 0x2f7cf6,
+  unavailable: 0x6b2530,
+  unavailableHover: 0x7d303c,
+};
+
+/**
+ * Realistic sample distribution of unavailable / booked seats across the 440-seat reference layout.
+ * Leaves H14 (sweet spot center) available as the default selection.
+ */
+export const UNAVAILABLE_SEATS = new Set([
+  "A10", "A11", "A12",
+  "B12", "B13", "B14",
+  "C9", "C10", "C20", "C21",
+  "D11", "D12", "D13", "D14", "D15",
+  "E6", "E7", "E16", "E17", "E18",
+  "F8", "F9", "F13", "F14", "F15", "F24", "F25",
+  "G10", "G11", "G12", "G17", "G18", "G19",
+  "H4", "H5", "H10", "H11", "H12", "H17", "H18", "H19",
+  "I9", "I10", "I14", "I15", "I16", "I22", "I23",
+  "J11", "J12", "J13", "J20", "J21", "J22",
+  "K7", "K8", "K14", "K15", "K16",
+  "L12", "L13", "L14", "L15",
+  "M1", "M2", "M17", "M18", "M19",
+  "N9", "N10", "N11",
+  "O14", "O15",
+  "P20", "P21", "P22",
+]);
+
+export const DEFAULT_SELECTED_SEAT = "H14";
+
+export const CAMERA_CONFIG = {
+  overview: {
+    position: [8.4, 8.6, 21.8],
+    target: [0.0, 4.9, 10.2],     // Centered in open air inside the IMAX hall for 360° orbit
+    fov: 58,
+  },
+  seatFov: 60,
+  seatMinFov: 32,
+  seatMaxFov: 80,
+  transitionDurationMs: 920,
+  maxAbsolutePitch: (82 * Math.PI) / 180,
+  bounds: {
+    minX: -ROOM.halfWidth + 0.85,
+    maxX: ROOM.halfWidth - 0.85,
+    minY: 0.9,
+    maxY: ROOM.ceilingBackY - 0.75,
+    minZ: ROOM.frontApronZ + 0.25,
+    maxZ: ROOM.backWallZ - 0.85,
+  },
+};
+
+/**
+ * Computes the Z position along the concave curved IMAX screen for a given world X.
  */
 export function getScreenSurfaceZ(x) {
   const halfW = SCREEN.width / 2;
@@ -143,3 +130,12 @@ export function getScreenSurfaceZ(x) {
   return SCREEN.centerZ + SCREEN.curveDepth * norm * norm;
 }
 
+/**
+ * Computes the Z offset (negative = curved slightly closer to screen at outer wings)
+ * for a given row seat X position.
+ */
+export function getRowCurveOffsetZ(x) {
+  const refHalfWidth = 9.6;
+  const norm = Math.max(-1.1, Math.min(1.1, x / refHalfWidth));
+  return -SEATING.rowCurveDepth * norm * norm;
+}

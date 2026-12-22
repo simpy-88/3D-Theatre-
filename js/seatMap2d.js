@@ -1,9 +1,9 @@
-import { SEATING } from "./config.js";
+import { SEATING, getRowPlan } from "./config.js";
 
 /**
  * Renders the compact interactive 2D rectangular seat map inside the left panel.
- * Uses the exact same seat objects, IDs, rows, and availability status as the 3D scene
- * (single source of truth from buildSeats()).
+ * Supports variable row plans (Rows A–B: 24 seats, Rows C–P: 28 seats → 440 seats total)
+ * and reads directly from buildSeats() so 2D and 3D share one single source of truth.
  */
 export function createSeatMap2D(containerEl, seats, callbacks = {}) {
   const { onSelect, onHover } = callbacks;
@@ -11,7 +11,7 @@ export function createSeatMap2D(containerEl, seats, callbacks = {}) {
 
   containerEl.innerHTML = "";
 
-  // Group seats by row using the canonical row order from config
+  // Group seats by row in canonical row order
   const seatsByRow = new Map();
   SEATING.rows.forEach((row) => seatsByRow.set(row, []));
   seats.seatList.forEach((seat) => {
@@ -20,16 +20,20 @@ export function createSeatMap2D(containerEl, seats, callbacks = {}) {
     }
   });
 
-  const leftWingEnd = SEATING.leftWingCount;
-  const centerBlockEnd = SEATING.leftWingCount + SEATING.centerBlockCount;
-
   const grid = document.createElement("div");
   grid.className = "seat-map-grid";
   grid.setAttribute("role", "group");
-  grid.setAttribute("aria-label", "2D auditorium seating chart");
+  grid.setAttribute("aria-label", "2D IMAX seating chart");
 
   SEATING.rows.forEach((rowLetter) => {
-    const rowSeats = (seatsByRow.get(rowLetter) || []).slice().sort((a, b) => a.number - b.number);
+    const plan = getRowPlan(rowLetter);
+    const leftWingEnd = plan.left;
+    const centerBlockEnd = plan.left + plan.center;
+
+    const rowSeats = (seatsByRow.get(rowLetter) || [])
+      .slice()
+      .sort((a, b) => a.number - b.number);
+
     const rowEl = document.createElement("div");
     rowEl.className = "seat-map-row";
     rowEl.dataset.row = rowLetter;
@@ -43,7 +47,6 @@ export function createSeatMap2D(containerEl, seats, callbacks = {}) {
     const blocksWrap = document.createElement("div");
     blocksWrap.className = "seat-row-blocks";
 
-    // Build Left Wing, Center Block, Right Wing separated by clean aisles
     const leftGroup = createSeatBlock("left-wing");
     const centerGroup = createSeatBlock("center-block");
     const rightGroup = createSeatBlock("right-wing");
@@ -156,4 +159,3 @@ function createAisleSpacer() {
   spacer.setAttribute("aria-hidden", "true");
   return spacer;
 }
-

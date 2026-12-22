@@ -1,504 +1,469 @@
 import * as THREE from "three";
-import { ROOM, SCREEN, SEATING, getScreenSurfaceZ } from "./config.js";
+import {
+  ROOM,
+  SCREEN,
+  SEATING,
+  getScreenSurfaceZ,
+  getRowCurveOffsetZ,
+} from "./config.js";
 import {
   createCarpetTexture,
   createAcousticPanelTexture,
-  createWoodSlatTexture,
+  createCurtainTexture,
+  createRearImaxSignTexture,
   createRowLabelTexture,
   createExitSignTexture,
 } from "./textures.js";
 
 /**
- * Builds the entire premium 3D cinema auditorium architecture:
- * - Stepped stadium floor risers & carpet
- * - Intermediate illuminated aisle steps & glowing row letter plaques (A–J)
- * - Front stage apron with warm LED trim & recessed speaker baffles
- * - Slightly curved 2.37:1 CinemaScope screen with velvet masking frame
- * - Acoustic slatted side walls with concealed vertical LED coves
- * - Recessed EXIT doors with glowing green signs
- * - Stepped coffered ceiling with acoustic baffles & dimmed pinhole downlights
- * - Rear projection booth window & subtle volumetric projector light beam
+ * Recreates the real INOX LUXE IMAX — Phoenix Marketcity, Velachery auditorium architecture:
+ * - Massive curved 63 ft × 33.1 ft (1.90:1) IMAX screen flanked by dark pleated velvet curtains
+ * - Matte charcoal-black acoustic side & rear walls
+ * - Continuous dark acoustic ceiling dotted with soft recessed circular pot-lights
+ * - Steep curved stadium risers with subtle signature blue ambient LED edge lighting
+ * - Iconic backlit blue-white "IMAX" rear wall signage & warm overhead grazing spots
+ * - Visible glass projection booth window & acoustic entrance/exit double doors
  */
 export function buildAuditorium(scene, screenTexture) {
   const group = new THREE.Group();
-  group.name = "Auditorium";
+  group.name = "ImaxAuditorium";
 
-  // Procedural textures
   const carpetTex = createCarpetTexture();
   const acousticTex = createAcousticPanelTexture();
-  const woodSlatTex = createWoodSlatTexture();
+  const curtainTex = createCurtainTexture();
+  const rearImaxTex = createRearImaxSignTexture();
   const exitTex = createExitSignTexture();
 
-  // Shared materials
+  // Shared dark matte architectural materials (no garish neon or walnut slats)
   const carpetMat = new THREE.MeshStandardMaterial({
     map: carpetTex,
+    color: 0xb7c2d6,
     roughness: 0.96,
     metalness: 0.02,
   });
 
-  const riserFaceMat = new THREE.MeshStandardMaterial({
-    color: 0x15171e,
-    roughness: 0.88,
-    metalness: 0.08,
+  const riserMat = new THREE.MeshStandardMaterial({
+    color: 0x10131a,
+    roughness: 0.92,
+    metalness: 0.06,
   });
 
   const acousticWallMat = new THREE.MeshStandardMaterial({
     map: acousticTex,
-    color: 0xcbd0dc,
+    roughness: 0.95,
+    metalness: 0.03,
+  });
+
+  const rearWallMat = new THREE.MeshStandardMaterial({
+    map: acousticTex,
+    color: 0x263f6d,   // Receives signature cool blue ambient wash
     roughness: 0.92,
     metalness: 0.04,
   });
 
-  const woodSlatMat = new THREE.MeshStandardMaterial({
-    map: woodSlatTex,
-    roughness: 0.62,
-    metalness: 0.12,
-  });
-
-  const velvetBlackMat = new THREE.MeshStandardMaterial({
-    color: 0x090a0d,
-    roughness: 0.96,
+  const curtainMat = new THREE.MeshStandardMaterial({
+    map: curtainTex,
+    roughness: 0.98,
     metalness: 0.02,
   });
 
-  const brushedMetalMat = new THREE.MeshStandardMaterial({
-    color: 0x3b3f4a,
-    roughness: 0.36,
-    metalness: 0.82,
+  const matteBlackMat = new THREE.MeshStandardMaterial({
+    color: 0x07080b,
+    roughness: 0.95,
+    metalness: 0.04,
   });
 
-  const amberLedMat = new THREE.MeshStandardMaterial({
-    color: 0xffc66e,
-    emissive: 0xffa63d,
-    emissiveIntensity: 1.6,
-    roughness: 0.3,
+  const brushedMetalMat = new THREE.MeshStandardMaterial({
+    color: 0x353b46,
+    roughness: 0.42,
+    metalness: 0.78,
+  });
+
+  // Signature subtle blue edge lighting from the reference photographs
+  const blueEdgeLedMat = new THREE.MeshStandardMaterial({
+    color: 0x4ca6ff,
+    emissive: 0x1e6fff,
+    emissiveIntensity: 1.5,
+    roughness: 0.35,
     metalness: 0.1,
   });
 
   const ceilingMat = new THREE.MeshStandardMaterial({
-    color: 0x101218,
-    roughness: 0.94,
-    metalness: 0.05,
+    color: 0x0b0d12,
+    roughness: 0.96,
+    metalness: 0.03,
   });
 
-  const baffleMat = new THREE.MeshStandardMaterial({
-    color: 0x161922,
-    roughness: 0.9,
-    metalness: 0.08,
-  });
-
-  // 1. Base Front Floor (under stage apron to Row A)
-  const frontFloorDepth = SEATING.firstRowZ + SEATING.rowPitch / 2 - ROOM.frontWallZ;
+  // 1. Base Front Carpeted Floor Apron
+  const frontFloorDepth = SEATING.firstRowZ + SEATING.rowPitch - ROOM.frontWallZ;
   const frontFloor = new THREE.Mesh(
-    new THREE.BoxGeometry(ROOM.width, 0.2, frontFloorDepth),
+    new THREE.BoxGeometry(ROOM.width + 0.2, 0.24, frontFloorDepth),
     carpetMat
   );
-  frontFloor.position.set(0, -0.1, ROOM.frontWallZ + frontFloorDepth / 2);
-  frontFloor.receiveShadow = true;
+  frontFloor.position.set(0, -0.12, ROOM.frontWallZ + frontFloorDepth / 2);
   group.add(frontFloor);
 
-  // 2. Front Stage Apron with Warm LED Strip Edge
-  const stageGeo = new THREE.BoxGeometry(ROOM.width, ROOM.stageHeight, ROOM.stageDepth);
-  const stage = new THREE.Mesh(stageGeo, velvetBlackMat);
-  stage.position.set(0, ROOM.stageHeight / 2, ROOM.frontWallZ + ROOM.stageDepth / 2);
-  stage.receiveShadow = true;
-  group.add(stage);
-
-  const stageTrim = new THREE.Mesh(
-    new THREE.BoxGeometry(ROOM.width - 0.6, 0.035, 0.045),
-    amberLedMat
+  // Subtle curved dark apron step in front of the colossal screen
+  const screenApron = new THREE.Mesh(
+    new THREE.BoxGeometry(ROOM.width, ROOM.stageHeight, ROOM.frontApronZ - ROOM.frontWallZ),
+    matteBlackMat
   );
-  stageTrim.position.set(0, ROOM.stageHeight - 0.025, ROOM.stageEndZ + 0.01);
-  group.add(stageTrim);
-
-  // Subtle brass apron lip
-  const stageLip = new THREE.Mesh(
-    new THREE.BoxGeometry(ROOM.width, 0.04, 0.08),
-    brushedMetalMat
+  screenApron.position.set(
+    0,
+    ROOM.stageHeight / 2,
+    (ROOM.frontApronZ + ROOM.frontWallZ) / 2
   );
-  stageLip.position.set(0, ROOM.stageHeight - 0.005, ROOM.stageEndZ - 0.01);
-  group.add(stageLip);
+  group.add(screenApron);
 
-  // 3. Stepped Stadium Seating Risers, Intermediate Aisle Steps & Row Plaques
-  const aislePositionsX = computeAisleCentersX();
+  // Subtle recessed blue floor-wash line along base of front screen apron
+  const apronLed = new THREE.Mesh(
+    new THREE.BoxGeometry(ROOM.width - 1.2, 0.025, 0.04),
+    blueEdgeLedMat
+  );
+  apronLed.position.set(0, 0.06, ROOM.frontApronZ + 0.02);
+  group.add(apronLed);
+
+  // 2. Curved Stadium Risers & Stepped Blue-Lit Aisles (16 rows A–P)
+  const aisleCentersX = computeAisleCentersX();
   const numRows = SEATING.rows.length;
 
   for (let r = 0; r < numRows; r++) {
     const rowLetter = SEATING.rows[r];
     const rowZ = SEATING.firstRowZ + r * SEATING.rowPitch;
     const floorY = r * SEATING.rowRise;
-    const depth = r === numRows - 1
-      ? SEATING.backWalkwayEndZ - (rowZ - SEATING.rowPitch / 2)
-      : SEATING.rowPitch;
-    const centerZ = (rowZ - SEATING.rowPitch / 2) + depth / 2;
+    const frontEdgeBaseZ = rowZ - SEATING.rowPitch / 2;
+    const backEdgeBaseZ =
+      r === numRows - 1
+        ? SEATING.backWalkwayEndZ + 0.2
+        : rowZ + SEATING.rowPitch / 2 + 0.08;
 
+    // Build curved horizontal riser slab matching the gentle seating arc
     if (r > 0) {
-      // Main stadium riser slab down to Y = -0.2
-      const slabHeight = floorY + 0.2;
-      const slab = new THREE.Mesh(
-        new THREE.BoxGeometry(ROOM.width, slabHeight, depth),
-        carpetMat
+      const slabGeo = buildCurvedRiserGeometry(
+        ROOM.width + 0.1,
+        floorY + 0.24,
+        frontEdgeBaseZ,
+        backEdgeBaseZ
       );
-      slab.position.set(0, floorY - slabHeight / 2, centerZ);
-      slab.receiveShadow = true;
+      const slab = new THREE.Mesh(slabGeo, carpetMat);
+      slab.position.y = floorY;
       group.add(slab);
 
-      // Subtle dark riser fascia
-      const fascia = new THREE.Mesh(
-        new THREE.BoxGeometry(ROOM.width, SEATING.rowRise, 0.04),
-        riserFaceMat
+      // Thin subtle brushed-metal stair nosing across the front curve
+      const nosingGeo = buildCurvedEdgeStripGeometry(
+        ROOM.width - 0.8,
+        0.028,
+        0.036,
+        frontEdgeBaseZ - 0.006
       );
-      fascia.position.set(0, floorY - SEATING.rowRise / 2, rowZ - SEATING.rowPitch / 2 - 0.01);
-      group.add(fascia);
+      const nosing = new THREE.Mesh(nosingGeo, brushedMetalMat);
+      nosing.position.y = floorY - 0.008;
+      group.add(nosing);
+
+      // Signature subtle blue ambient strip nestled under every row edge
+      const stripGeo = buildCurvedEdgeStripGeometry(
+        ROOM.width - 1.2,
+        0.024,
+        0.028,
+        frontEdgeBaseZ - 0.012
+      );
+      const strip = new THREE.Mesh(stripGeo, blueEdgeLedMat);
+      strip.position.y = floorY - SEATING.rowRise + 0.055;
+      group.add(strip);
     }
 
-    // Add aisle step lighting + intermediate half-step + row letter plaques
-    aislePositionsX.forEach((aisleX) => {
-      const stripWidth = SEATING.aisleWidth - 0.14;
+    // Stepped intermediate half-steps & crisp blue row-letter markers along both aisles
+    aisleCentersX.forEach((aisleX) => {
+      const curveOffset = getRowCurveOffsetZ(aisleX);
+      const localRowZ = rowZ + curveOffset;
+      const localFrontZ = localRowZ - SEATING.rowPitch / 2;
 
       if (r > 0) {
-        // Intermediate half-step between rows in each aisle
-        const halfStepHeight = SEATING.rowRise / 2;
-        const halfStepDepth = 0.34;
-        const halfStepZ = rowZ - SEATING.rowPitch / 2 - halfStepDepth / 2;
+        const halfH = SEATING.rowRise / 2;
+        const halfDepth = 0.36;
         const halfStep = new THREE.Mesh(
-          new THREE.BoxGeometry(SEATING.aisleWidth, halfStepHeight, halfStepDepth),
-          carpetMat
+          new THREE.BoxGeometry(SEATING.aisleWidth, halfH, halfDepth),
+          riserMat
         );
         halfStep.position.set(
           aisleX,
-          floorY - SEATING.rowRise + halfStepHeight / 2,
-          halfStepZ
+          floorY - SEATING.rowRise + halfH / 2,
+          localFrontZ - halfDepth / 2
         );
-        halfStep.receiveShadow = true;
         group.add(halfStep);
 
-        // Glowing LED nosing on the half-step
-        const midLed = new THREE.Mesh(
-          new THREE.BoxGeometry(stripWidth, 0.024, 0.03),
-          amberLedMat
+        // Soft blue aisle step edge LED
+        const stepLed = new THREE.Mesh(
+          new THREE.BoxGeometry(SEATING.aisleWidth - 0.22, 0.02, 0.025),
+          blueEdgeLedMat
         );
-        midLed.position.set(
+        stepLed.position.set(
           aisleX,
-          floorY - halfStepHeight - 0.004,
-          halfStepZ - halfStepDepth / 2 - 0.005
+          floorY - halfH - 0.005,
+          localFrontZ - halfDepth - 0.005
         );
-        group.add(midLed);
-
-        // Glowing LED nosing on the main row riser edge
-        const topLed = new THREE.Mesh(
-          new THREE.BoxGeometry(stripWidth, 0.024, 0.03),
-          amberLedMat
-        );
-        topLed.position.set(
-          aisleX,
-          floorY - 0.008,
-          rowZ - SEATING.rowPitch / 2 - 0.015
-        );
-        group.add(topLed);
+        group.add(stepLed);
       }
 
-      // Row letter glowing floor plaque on each edge of the center aisle sides
+      // Row marker plaque recessed cleanly into aisle carpet
       const plaqueTex = createRowLabelTexture(rowLetter);
       const plaqueMat = new THREE.MeshStandardMaterial({
         map: plaqueTex,
         emissiveMap: plaqueTex,
-        emissive: 0xffc668,
-        emissiveIntensity: 0.9,
-        roughness: 0.4,
+        emissive: 0x3b8fff,
+        emissiveIntensity: 0.72,
+        roughness: 0.5,
       });
       const plaque = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), plaqueMat);
       plaque.rotation.x = -Math.PI / 2;
-      plaque.position.set(
-        aisleX,
-        floorY + 0.006,
-        rowZ - 0.36
-      );
+      plaque.position.set(aisleX, floorY + 0.006, localRowZ - 0.25);
       group.add(plaque);
     });
   }
 
-  // 4. Curved Cinema Screen & Matte Velvet Masking Frame
-  const screenMesh = buildCurvedScreen(screenTexture, velvetBlackMat, brushedMetalMat);
-  group.add(screenMesh);
+  // 3. Massive Curved 63 ft × 33.1 ft (1.90:1) IMAX Screen & Pleated Velvet Masking
+  const screenGroup = buildCurvedImaxScreen(screenTexture, matteBlackMat, curtainMat);
+  group.add(screenGroup);
 
-  // 5. Front Wall behind screen + flanking acoustic wings & speaker grilles
-  const frontWallHeight = ROOM.ceilingFrontY;
+  // 4. Front Wall Behind Screen
   const frontWall = new THREE.Mesh(
-    new THREE.BoxGeometry(ROOM.width + 0.4, frontWallHeight, 0.3),
-    velvetBlackMat
+    new THREE.BoxGeometry(ROOM.width + 0.6, ROOM.ceilingFrontY + 0.5, 0.35),
+    matteBlackMat
   );
-  frontWall.position.set(0, frontWallHeight / 2, ROOM.frontWallZ - 0.15);
+  frontWall.position.set(0, ROOM.ceilingFrontY / 2, ROOM.frontWallZ - 0.175);
   group.add(frontWall);
 
-  // Subtle recessed stereo surround speaker arrays flanking the screen
-  [-7.08, 7.08].forEach((sx) => {
-    const speakerCol = new THREE.Mesh(
-      new THREE.BoxGeometry(0.65, 3.8, 0.18),
-      new THREE.MeshStandardMaterial({
-        color: 0x111319,
-        roughness: 0.78,
-        metalness: 0.22,
-      })
-    );
-    speakerCol.position.set(sx, 3.65, ROOM.frontWallZ + 0.15);
-    group.add(speakerCol);
-
-    const frame = new THREE.Mesh(
-      new THREE.BoxGeometry(0.71, 3.88, 0.06),
-      brushedMetalMat
-    );
-    frame.position.set(sx, 3.65, ROOM.frontWallZ + 0.05);
-    group.add(frame);
-  });
-
-  // 6. Side Acoustic Walls with Slatted Timber Fins & Warm Vertical LED Coves
+  // 5. Matte Dark Acoustic Side Walls, Pleated Front Curtains, Surround Speakers & Exit Doors
   const wallLength = ROOM.backWallZ - ROOM.frontWallZ;
   const wallCenterZ = (ROOM.backWallZ + ROOM.frontWallZ) / 2;
-  const wallHeight = ROOM.ceilingFrontY + 0.4;
 
   [-1, 1].forEach((side) => {
     const wallX = side * ROOM.halfWidth;
     const wall = new THREE.Mesh(
-      new THREE.BoxGeometry(0.3, wallHeight, wallLength),
+      new THREE.BoxGeometry(0.36, ROOM.ceilingFrontY + 0.5, wallLength),
       acousticWallMat
     );
-    wall.position.set(wallX + side * 0.15, wallHeight / 2, wallCenterZ);
-    wall.receiveShadow = true;
+    wall.position.set(wallX + side * 0.18, ROOM.ceilingFrontY / 2, wallCenterZ);
     group.add(wall);
 
-    // Rhythmic vertical architectural fins & concealed warm cove lighting
-    const finPositionsZ = [1.8, 4.4, 7.0, 9.6, 12.2, 14.8, 17.2];
-    finPositionsZ.forEach((fz) => {
-      const floorBase = Math.max(0, Math.floor((fz - SEATING.firstRowZ) / SEATING.rowPitch) * SEATING.rowRise);
+    // Tall pleated matte-black masking curtains running forward near screen
+    const frontCurtain = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, ROOM.ceilingFrontY - 0.3, 4.4),
+      curtainMat
+    );
+    frontCurtain.position.set(wallX - side * 0.14, ROOM.ceilingFrontY / 2, 0.1);
+    group.add(frontCurtain);
 
-      // Slatted walnut/charcoal pilaster
-      const pilasterHeight = wallHeight - floorBase - 0.55;
-      const pilaster = new THREE.Mesh(
-        new THREE.BoxGeometry(0.26, pilasterHeight, 0.54),
-        woodSlatMat
+    // Acoustic wall seam bays (restrained matte panels matching real auditorium)
+    [4.6, 8.6, 12.6, 16.6, 20.6].forEach((bz) => {
+      const seam = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, ROOM.ceilingFrontY - 0.6, 0.18),
+        matteBlackMat
       );
-      pilaster.position.set(
-        wallX - side * 0.13,
-        floorBase + pilasterHeight / 2 + 0.05,
-        fz
-      );
-      pilaster.castShadow = false;
-      pilaster.receiveShadow = true;
-      group.add(pilaster);
-
-      // Concealed thin vertical warm amber LED cove strip along front edge of pilaster
-      const ledStrip = new THREE.Mesh(
-        new THREE.BoxGeometry(0.03, pilasterHeight - 0.7, 0.035),
-        amberLedMat
-      );
-      ledStrip.position.set(
-        wallX - side * 0.05,
-        floorBase + pilasterHeight / 2 + 0.08,
-        fz - 0.285
-      );
-      group.add(ledStrip);
+      seam.position.set(wallX - side * 0.04, ROOM.ceilingFrontY / 2, bz);
+      group.add(seam);
     });
 
-    // Side surround Atmos speaker pods
-    [5.7, 8.3, 10.9, 13.5, 16.0].forEach((sz, idx) => {
-      const spY = 4.6 + idx * 0.28;
-      const sp = new THREE.Mesh(
-        new THREE.BoxGeometry(0.26, 0.42, 0.34),
-        brushedMetalMat
+    // Wall-mounted IMAX surround speakers + tiny understated warm accent indicator bar (matches reference photo!)
+    [6.6, 11.4, 16.2, 20.8].forEach((sz, idx) => {
+      const spY = 6.2 + idx * 0.72;
+      const speaker = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.68, 0.48),
+        matteBlackMat
       );
-      sp.position.set(wallX - side * 0.14, spY, sz);
-      sp.rotation.y = side * -0.25;
-      group.add(sp);
+      speaker.position.set(wallX - side * 0.22, spY, sz);
+      speaker.rotation.y = side * -0.22;
+      group.add(speaker);
+
+      // Subtle warm micro-line sconce below first two speakers (matching screen-facing reference photo)
+      if (idx < 2) {
+        const sconce = new THREE.Mesh(
+          new THREE.BoxGeometry(0.03, 0.045, 0.95),
+          new THREE.MeshBasicMaterial({ color: 0x9b5a3c })
+        );
+        sconce.position.set(wallX - side * 0.05, spY - 0.62, sz);
+        group.add(sconce);
+      }
     });
 
-    // Side fire EXIT door alcove near the front
-    const doorZ = 2.65;
-    const doorFrame = new THREE.Mesh(
-      new THREE.BoxGeometry(0.14, 2.35, 1.15),
+    // Front side EXIT double doors with brushed crash bars & green EXIT sign (matches blue-ambient photo!)
+    const exitDoorZ = 3.25;
+    const exitFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 2.55, 1.85),
       brushedMetalMat
     );
-    doorFrame.position.set(wallX - side * 0.07, 1.175, doorZ);
-    group.add(doorFrame);
+    exitFrame.position.set(wallX - side * 0.07, 1.275, exitDoorZ);
+    group.add(exitFrame);
 
-    const doorPanel = new THREE.Mesh(
-      new THREE.BoxGeometry(0.16, 2.22, 1.0),
-      velvetBlackMat
-    );
-    doorPanel.position.set(wallX - side * 0.075, 1.11, doorZ);
-    group.add(doorPanel);
+    [-0.44, 0.44].forEach((dz) => {
+      const leaf = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 2.42, 0.82),
+        matteBlackMat
+      );
+      leaf.position.set(wallX - side * 0.08, 1.21, exitDoorZ + dz);
+      group.add(leaf);
 
-    // Glowing green EXIT sign above door
+      // Horizontal brushed metal panic push bar
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 0.05, 0.62),
+        brushedMetalMat
+      );
+      bar.position.set(wallX - side * 0.17, 1.08, exitDoorZ + dz);
+      group.add(bar);
+    });
+
     const exitMat = new THREE.MeshStandardMaterial({
       map: exitTex,
       emissiveMap: exitTex,
-      emissive: 0x39d98a,
-      emissiveIntensity: 1.05,
+      emissive: 0x33cf82,
+      emissiveIntensity: 0.95,
       roughness: 0.35,
     });
-    const exitSign = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.21), exitMat);
-    exitSign.position.set(wallX - side * 0.18, 2.68, doorZ);
+    const exitSign = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.23), exitMat);
+    exitSign.position.set(wallX - side * 0.18, 2.86, exitDoorZ);
     exitSign.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
     group.add(exitSign);
   });
 
-  // 7. Back Wall, Rear Entrance Doors & Projection Booth Window
+  // 6. Signature Rear Wall: Deep Blue Ambient Wash, Huge Backlit "IMAX" Sign, Projection Booth & Entrances
+  const backFloorY = (SEATING.rows.length - 1) * SEATING.rowRise;
   const backWall = new THREE.Mesh(
-    new THREE.BoxGeometry(ROOM.width + 0.4, ROOM.ceilingBackY + 0.6, 0.35),
-    acousticWallMat
+    new THREE.BoxGeometry(ROOM.width + 0.6, ROOM.ceilingBackY + 0.6, 0.4),
+    rearWallMat
   );
-  backWall.position.set(0, ROOM.ceilingBackY / 2, ROOM.backWallZ + 0.175);
+  backWall.position.set(0, ROOM.ceilingBackY / 2, ROOM.backWallZ + 0.2);
   group.add(backWall);
 
-  // Rear walkway architectural details: twin entrance doors aligned with aisles
-  const backFloorY = (SEATING.rows.length - 1) * SEATING.rowRise;
-  aislePositionsX.forEach((ax) => {
-    const entryFrame = new THREE.Mesh(
-      new THREE.BoxGeometry(1.52, 2.55, 0.16),
+  // Iconic giant backlit white-cyan "IMAX" signage across upper rear wall
+  const imaxSignMat = new THREE.MeshBasicMaterial({
+    map: rearImaxTex,
+    transparent: true,
+    depthWrite: false,
+  });
+  const imaxSign = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 3.62), imaxSignMat);
+  imaxSign.position.set(0.4, backFloorY + 3.05, ROOM.backWallZ - 0.04);
+  imaxSign.rotation.y = Math.PI;
+  group.add(imaxSign);
+
+  // Upper rear-left/center recessed dual-pane projection booth window
+  const boothX = -7.8;
+  const boothY = backFloorY + 3.85;
+  const boothFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(2.6, 1.05, 0.18),
+    brushedMetalMat
+  );
+  boothFrame.position.set(boothX, boothY, ROOM.backWallZ - 0.04);
+  group.add(boothFrame);
+
+  const boothGlass = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.34, 0.8),
+    new THREE.MeshStandardMaterial({
+      color: 0x162235,
+      emissive: 0x3b6090,
+      emissiveIntensity: 0.35,
+      roughness: 0.12,
+      metalness: 0.88,
+    })
+  );
+  boothGlass.position.set(boothX, boothY, ROOM.backWallZ - 0.14);
+  boothGlass.rotation.y = Math.PI;
+  group.add(boothGlass);
+
+  // Subtle center IMAX dual-lens port above row center
+  const centerPort = new THREE.Mesh(
+    new THREE.BoxGeometry(1.4, 0.65, 0.14),
+    brushedMetalMat
+  );
+  centerPort.position.set(0, backFloorY + 4.95, ROOM.backWallZ - 0.04);
+  group.add(centerPort);
+  const lensDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(0.11, 20),
+    new THREE.MeshBasicMaterial({ color: 0xe6f2ff })
+  );
+  lensDisc.position.set(0, backFloorY + 4.95, ROOM.backWallZ - 0.12);
+  lensDisc.rotation.y = Math.PI;
+  group.add(lensDisc);
+
+  // Rear entrance double doors aligned with the two stepped aisles
+  aisleCentersX.forEach((ax) => {
+    const frame = new THREE.Mesh(
+      new THREE.BoxGeometry(1.9, 2.55, 0.16),
       brushedMetalMat
     );
-    entryFrame.position.set(ax, backFloorY + 1.275, ROOM.backWallZ - 0.04);
-    group.add(entryFrame);
+    frame.position.set(ax, backFloorY + 1.275, ROOM.backWallZ - 0.04);
+    group.add(frame);
 
-    // Double dark acoustic entrance door panels with center seam
-    [-0.35, 0.35].forEach((dx) => {
+    [-0.45, 0.45].forEach((dx) => {
       const leaf = new THREE.Mesh(
-        new THREE.BoxGeometry(0.66, 2.4, 0.14),
-        velvetBlackMat
+        new THREE.BoxGeometry(0.84, 2.42, 0.14),
+        matteBlackMat
       );
-      leaf.position.set(ax + dx, backFloorY + 1.2, ROOM.backWallZ - 0.055);
+      leaf.position.set(ax + dx, backFloorY + 1.21, ROOM.backWallZ - 0.06);
       group.add(leaf);
 
-      // Subtle vertical brushed-metal push bar
-      const handle = new THREE.Mesh(
-        new THREE.BoxGeometry(0.035, 0.52, 0.05),
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.62, 0.05, 0.04),
         brushedMetalMat
       );
-      handle.position.set(
-        ax + dx + (dx < 0 ? 0.22 : -0.22),
-        backFloorY + 1.15,
-        ROOM.backWallZ - 0.14
-      );
-      group.add(handle);
+      bar.position.set(ax + dx, backFloorY + 1.08, ROOM.backWallZ - 0.15);
+      group.add(bar);
     });
 
-    // Warm entrance wall header glow strip
-    const headerLight = new THREE.Mesh(
-      new THREE.BoxGeometry(1.36, 0.04, 0.05),
-      amberLedMat
-    );
-    headerLight.position.set(ax, backFloorY + 2.59, ROOM.backWallZ - 0.12);
-    group.add(headerLight);
-
-    // Glowing green EXIT sign above each rear entrance
     const rearExitMat = new THREE.MeshStandardMaterial({
       map: exitTex,
       emissiveMap: exitTex,
-      emissive: 0x39d98a,
-      emissiveIntensity: 1.0,
+      emissive: 0x33cf82,
+      emissiveIntensity: 0.9,
       roughness: 0.35,
     });
-    const rearExit = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.2), rearExitMat);
-    rearExit.position.set(ax, backFloorY + 2.84, ROOM.backWallZ - 0.12);
+    const rearExit = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.22), rearExitMat);
+    rearExit.position.set(ax, backFloorY + 2.86, ROOM.backWallZ - 0.12);
     rearExit.rotation.y = Math.PI;
     group.add(rearExit);
   });
 
-  // Subtle decorative slatted walnut pilasters on back wall flanking booth
-  [-6.2, -1.9, 1.9, 6.2].forEach((px) => {
-    const backPilasterH = ROOM.ceilingBackY - backFloorY - 0.55;
-    const pilaster = new THREE.Mesh(
-      new THREE.BoxGeometry(0.46, backPilasterH, 0.22),
-      woodSlatMat
-    );
-    pilaster.position.set(px, backFloorY + backPilasterH / 2 + 0.05, ROOM.backWallZ - 0.11);
-    group.add(pilaster);
-  });
-
-  // Sleek dark glass booth window at center top of back wall
-  const boothY = 6.25;
-  const boothFrame = new THREE.Mesh(
-    new THREE.BoxGeometry(2.75, 1.18, 0.16),
-    brushedMetalMat
-  );
-  boothFrame.position.set(0, boothY, ROOM.backWallZ - 0.03);
-  group.add(boothFrame);
-
-  const boothGlass = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.48, 0.94),
-    new THREE.MeshStandardMaterial({
-      color: 0x1e2c44,
-      emissive: 0x4a76a8,
-      emissiveIntensity: 0.38,
-      roughness: 0.12,
-      metalness: 0.9,
-    })
-  );
-  boothGlass.position.set(0, boothY, ROOM.backWallZ - 0.12);
-  boothGlass.rotation.y = Math.PI;
-  group.add(boothGlass);
-
-  // Bright projector lens glow inside window
-  const lensGlow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.11, 24),
-    new THREE.MeshBasicMaterial({ color: 0xe6f2ff })
-  );
-  lensGlow.position.set(0, boothY - 0.04, ROOM.backWallZ - 0.13);
-  lensGlow.rotation.y = Math.PI;
-  group.add(lensGlow);
-
-  // Subtle volumetric projector light cone from booth toward screen
-  const beamCone = buildProjectorBeam(0, boothY - 0.04, ROOM.backWallZ - 0.15);
-  group.add(beamCone);
-
-  // 8. Coffered Acoustic Ceiling, Stepped Baffles & Pinhole Downlights
+  // 7. Continuous Dark Acoustic Ceiling with Soft Starfield-Style Recessed Pot-Lights
   const ceiling = new THREE.Mesh(
-    new THREE.BoxGeometry(ROOM.width + 0.6, 0.3, wallLength + 0.6),
+    new THREE.BoxGeometry(ROOM.width + 0.8, 0.34, wallLength + 0.8),
     ceilingMat
   );
-  ceiling.position.set(0, ROOM.ceilingFrontY + 0.05, wallCenterZ);
+  ceiling.position.set(0, ROOM.ceilingFrontY + 0.12, wallCenterZ);
   ceiling.rotation.x = Math.atan2(ROOM.ceilingFrontY - ROOM.ceilingBackY, wallLength);
   group.add(ceiling);
 
-  const downlightMat = new THREE.MeshBasicMaterial({ color: 0xffd79e });
-  const baffleCount = 7;
-  for (let i = 0; i < baffleCount; i++) {
-    const bz = 1.6 + i * 2.45;
-    const t = (bz - ROOM.frontWallZ) / wallLength;
-    const ceilY = ROOM.ceilingFrontY + (ROOM.ceilingBackY - ROOM.ceilingFrontY) * t;
+  // Subtle recessed circular downlights scattered in clean architectural grid (matches screen-facing photo!)
+  const potLightMat = new THREE.MeshBasicMaterial({ color: 0xe6edf8 });
+  const warmSpotMat = new THREE.MeshBasicMaterial({ color: 0xffc87a });
+  const potGeo = new THREE.CircleGeometry(0.085, 16);
+  const bezelGeo = new THREE.RingGeometry(0.085, 0.125, 16);
+  const bezelMat = new THREE.MeshBasicMaterial({ color: 0x262b36, side: THREE.DoubleSide });
 
-    const baffle = new THREE.Mesh(
-      new THREE.BoxGeometry(ROOM.width - 1.1, 0.28, 0.56),
-      baffleMat
-    );
-    baffle.position.set(0, ceilY - 0.24, bz);
-    group.add(baffle);
+  const lightXPositions = [-9.2, -6.2, -3.1, 0, 3.1, 6.2, 9.2];
+  const lightZPositions = [1.8, 4.9, 8.0, 11.1, 14.2, 17.3, 20.4, 23.0];
 
-    // Subtle warm ceiling cove edge strip on every second baffle
-    if (i % 2 === 0 && i < baffleCount - 1) {
-      const strip = new THREE.Mesh(
-        new THREE.BoxGeometry(ROOM.width - 3.6, 0.025, 0.035),
-        new THREE.MeshStandardMaterial({
-          color: 0xffbe66,
-          emissive: 0xff9e38,
-          emissiveIntensity: 0.9,
-        })
-      );
-      strip.position.set(0, ceilY - 0.38, bz - 0.26);
-      group.add(strip);
-    }
+  lightZPositions.forEach((lz, zi) => {
+    const t = (lz - ROOM.frontWallZ) / wallLength;
+    const ceilY = ROOM.ceilingFrontY + (ROOM.ceilingBackY - ROOM.ceilingFrontY) * t - 0.06;
 
-    // Recessed pinhole aisle downlights
-    aislePositionsX.forEach((ax) => {
-      const lightDisc = new THREE.Mesh(new THREE.CircleGeometry(0.065, 16), downlightMat);
-      lightDisc.rotation.x = Math.PI / 2;
-      lightDisc.position.set(ax, ceilY - 0.386, bz);
-      group.add(lightDisc);
+    lightXPositions.forEach((lx, xi) => {
+      // Softly offset alternate rows like the real Phoenix Marketcity IMAX ceiling pattern
+      const offsetX = zi % 2 === 1 ? (xi % 2 === 0 ? 0.5 : -0.5) : 0;
+      const mat = zi === lightZPositions.length - 1 ? warmSpotMat : potLightMat;
+
+      const disc = new THREE.Mesh(potGeo, mat);
+      disc.rotation.x = Math.PI / 2;
+      disc.position.set(lx + offsetX, ceilY, lz);
+      group.add(disc);
+
+      const bezel = new THREE.Mesh(bezelGeo, bezelMat);
+      bezel.rotation.x = Math.PI / 2;
+      bezel.position.set(lx + offsetX, ceilY - 0.002, lz);
+      group.add(bezel);
     });
-  }
+  });
 
-  // 9. Cinema Lighting Rig
-  const lights = buildLightingRig(scene);
+  // 8. Authentic Dark IMAX Lighting Rig (restrained cool-blue ambience + realistic screen bounce)
+  const lights = buildImaxLightingRig(scene, backFloorY);
   scene.add(group);
 
   return {
@@ -507,20 +472,21 @@ export function buildAuditorium(scene, screenTexture) {
     dispose: () => {
       carpetTex.dispose();
       acousticTex.dispose();
-      woodSlatTex.dispose();
+      curtainTex.dispose();
+      rearImaxTex.dispose();
       exitTex.dispose();
     },
   };
 }
 
-function buildCurvedScreen(screenTexture, velvetBlackMat, brushedMetalMat) {
+function buildCurvedImaxScreen(screenTexture, matteBlackMat, curtainMat) {
   const container = new THREE.Group();
-  container.name = "CinemaScreen";
+  container.name = "ImaxScreen";
 
-  const segX = 48;
-  const segY = 12;
+  const segX = 56;
+  const segY = 16;
 
-  // Main curved cinema screen plane
+  // Massive gently concave 1.90:1 screen surface
   const screenGeo = new THREE.PlaneGeometry(SCREEN.width, SCREEN.height, segX, segY);
   const pos = screenGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -536,109 +502,138 @@ function buildCurvedScreen(screenTexture, velvetBlackMat, brushedMetalMat) {
 
   const screenMesh = new THREE.Mesh(screenGeo, screenMat);
   screenMesh.position.set(SCREEN.centerX, SCREEN.centerY, SCREEN.centerZ);
-  screenMesh.name = "MovieScreenSurface";
   container.add(screenMesh);
 
-  // Matte-black velvet curved backing & masking frame around the screen
+  // Thin crisp dark masking backing matching the real screen edge
   const outerW = SCREEN.width + SCREEN.frameThickness * 2;
   const outerH = SCREEN.height + SCREEN.frameThickness * 2;
   const backingGeo = new THREE.BoxGeometry(outerW, outerH, SCREEN.frameDepth, segX, 1, 1);
   const bPos = backingGeo.attributes.position;
   for (let i = 0; i < bPos.count; i++) {
     const x = bPos.getX(i);
-    const localCurve = getScreenSurfaceZ(x) - SCREEN.centerZ;
-    bPos.setZ(i, bPos.getZ(i) + localCurve - SCREEN.frameDepth * 0.54);
+    bPos.setZ(i, bPos.getZ(i) + (getScreenSurfaceZ(x) - SCREEN.centerZ) - SCREEN.frameDepth * 0.56);
   }
   backingGeo.computeVertexNormals();
-
-  const backingMesh = new THREE.Mesh(backingGeo, velvetBlackMat);
+  const backingMesh = new THREE.Mesh(backingGeo, matteBlackMat);
   backingMesh.position.set(SCREEN.centerX, SCREEN.centerY, SCREEN.centerZ);
   container.add(backingMesh);
 
-  // Thin brushed metallic bottom chin trim below masking border
-  const chinGeo = new THREE.BoxGeometry(outerW, 0.045, 0.08, segX, 1, 1);
-  const cPos = chinGeo.attributes.position;
-  for (let i = 0; i < cPos.count; i++) {
-    const x = cPos.getX(i);
-    cPos.setZ(i, cPos.getZ(i) + (getScreenSurfaceZ(x) - SCREEN.centerZ) + 0.01);
-  }
-  chinGeo.computeVertexNormals();
-  const chin = new THREE.Mesh(chinGeo, brushedMetalMat);
-  chin.position.set(
-    SCREEN.centerX,
-    SCREEN.centerY - outerH / 2 + 0.02,
-    SCREEN.centerZ
-  );
-  container.add(chin);
+  // Vertical pleated matte-black curtains closely framing both sides of the IMAX screen
+  const wingWidth = (ROOM.width - SCREEN.width) / 2 + 0.15;
+  [-1, 1].forEach((side) => {
+    const curtain = new THREE.Mesh(
+      new THREE.BoxGeometry(wingWidth, ROOM.ceilingFrontY, 0.28),
+      curtainMat
+    );
+    curtain.position.set(
+      side * (SCREEN.width / 2 + wingWidth / 2 - 0.05),
+      ROOM.ceilingFrontY / 2,
+      SCREEN.centerZ + SCREEN.curveDepth + 0.05
+    );
+    container.add(curtain);
+  });
 
   return container;
 }
 
-function buildProjectorBeam(originX, originY, originZ) {
-  const targetZ = SCREEN.centerZ + 0.4;
-  const targetY = SCREEN.centerY + 0.3;
-  const length = originZ - targetZ;
+function buildCurvedRiserGeometry(width, height, frontZ, backZ) {
+  const segs = 36;
+  const shape = new THREE.Shape();
 
-  // Tapered cone: small at projector booth (-Z end after lookAt), wide at screen (+Z end aimed by lookAt)
-  const beamGeo = new THREE.CylinderGeometry(2.85, 0.14, length, 24, 1, true);
-  beamGeo.rotateX(Math.PI / 2);
+  // Trace front concave arc left -> right
+  for (let i = 0; i <= segs; i++) {
+    const x = -width / 2 + (i / segs) * width;
+    const z = frontZ + getRowCurveOffsetZ(x);
+    if (i === 0) shape.moveTo(x, -z);
+    else shape.lineTo(x, -z);
+  }
+  // Trace back edge right -> left
+  for (let i = segs; i >= 0; i--) {
+    const x = -width / 2 + (i / segs) * width;
+    const z = backZ + getRowCurveOffsetZ(x);
+    shape.lineTo(x, -z);
+  }
+  shape.closePath();
 
-  const beamMat = new THREE.MeshBasicMaterial({
-    color: 0x7fb4eb,
-    transparent: true,
-    opacity: 0.028,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: height,
+    bevelEnabled: false,
   });
-
-  const beam = new THREE.Mesh(beamGeo, beamMat);
-  beam.position.set(originX, (originY + targetY) / 2, (originZ + targetZ) / 2);
-  beam.lookAt(0, targetY, targetZ);
-  return beam;
+  // ExtrudeGeometry extrudes along +Z from XY plane; rotate -90° around X so shape lies on XZ and height runs downward
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(0, -height, 0);
+  geo.computeVertexNormals();
+  return geo;
 }
 
-function buildLightingRig(scene) {
-  // Balanced hemisphere light so burgundy velvet seats and architecture read clearly
-  const hemiLight = new THREE.HemisphereLight(0x526487, 0x241618, 0.72);
+function buildCurvedEdgeStripGeometry(width, height, thickness, baseZ) {
+  const segs = 36;
+  const shape = new THREE.Shape();
+
+  for (let i = 0; i <= segs; i++) {
+    const x = -width / 2 + (i / segs) * width;
+    const z = baseZ + getRowCurveOffsetZ(x);
+    if (i === 0) shape.moveTo(x, -z);
+    else shape.lineTo(x, -z);
+  }
+  for (let i = segs; i >= 0; i--) {
+    const x = -width / 2 + (i / segs) * width;
+    const z = baseZ + thickness + getRowCurveOffsetZ(x);
+    shape.lineTo(x, -z);
+  }
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: height,
+    bevelEnabled: false,
+  });
+  geo.rotateX(-Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildImaxLightingRig(scene, backFloorY) {
+  // Subtle cool dark hemisphere ambience (blue-grey top, deep charcoal bounce)
+  const hemiLight = new THREE.HemisphereLight(0x476591, 0x10131b, 0.56);
   scene.add(hemiLight);
 
-  // Subtle ambient fill
-  const ambientLight = new THREE.AmbientLight(0x282d3d, 0.55);
+  // Low restrained ambient fill so dark seat upholstery silhouettes read crisply
+  const ambientLight = new THREE.AmbientLight(0x1b2333, 0.42);
   scene.add(ambientLight);
 
-  // Dynamic soft bounce light cast from the movie screen into the auditorium
-  const screenBounceLight = new THREE.PointLight(0x5d84b0, 48, 28, 1.35);
-  screenBounceLight.position.set(0, SCREEN.centerY + 0.2, 1.2);
+  // Dynamic soft silver-blue bounce light emitted from the 63-ft IMAX screen
+  const screenBounceLight = new THREE.PointLight(0x638ec4, 78, 42, 1.32);
+  screenBounceLight.position.set(0, SCREEN.centerY, 2.5);
   scene.add(screenBounceLight);
 
-  // Soft elevated overhead key so seat contours & armrests catch specular highlights
-  const dirKey = new THREE.DirectionalLight(0xffdfb0, 0.62);
-  dirKey.position.set(4.5, 11.5, 9.0);
-  dirKey.target.position.set(0, 1.5, 8.0);
-  scene.add(dirKey);
-  scene.add(dirKey.target);
+  // Subtle overhead pot-light directional fill giving armrests & cushions soft specular shape
+  const overheadKey = new THREE.DirectionalLight(0xdce8fa, 0.48);
+  overheadKey.position.set(4, 14, 12);
+  overheadKey.target.position.set(0, 2.5, 11);
+  scene.add(overheadKey);
+  scene.add(overheadKey.target);
 
-  // Warm wall-washer accent lights along the left and right auditorium walls
-  const wallLightZ = [5.4, 12.2];
-  [-1, 1].forEach((side) => {
-    wallLightZ.forEach((wz, idx) => {
-      const pLight = new THREE.PointLight(0xffab57, 13.5, 14, 1.55);
-      pLight.position.set(side * (ROOM.halfWidth - 0.9), 3.6 + idx * 2.2, wz);
-      scene.add(pLight);
-    });
+  // Signature cool royal-blue wall-wash lights grazing the rear IMAX signage wall & outer aisles
+  const rearBlueWash = new THREE.PointLight(0x1b6cff, 52, 26, 1.35);
+  rearBlueWash.position.set(0, backFloorY + 3.2, ROOM.backWallZ - 3.6);
+  scene.add(rearBlueWash);
+
+  [-8.6, 8.6].forEach((sideX) => {
+    const aisleBlue = new THREE.PointLight(0x1d6bff, 22, 20, 1.45);
+    aisleBlue.position.set(sideX, 5.2, 15.5);
+    scene.add(aisleBlue);
   });
 
-  // Gentle rear ceiling fill so upper Row J and overview corner stay readable
-  const rearFill = new THREE.PointLight(0x88a4cc, 14, 18, 1.45);
-  rearFill.position.set(0, 7.6, 15.8);
-  scene.add(rearFill);
+  // Gentle warm grazing fill under the rear ceiling spotlights
+  const rearWarm = new THREE.PointLight(0xffb86a, 12, 16, 1.6);
+  rearWarm.position.set(0, backFloorY + 5.1, ROOM.backWallZ - 2.4);
+  scene.add(rearWarm);
 
   return { screenBounceLight };
 }
 
 function computeAisleCentersX() {
-  const centerBlockW = SEATING.centerBlockCount * SEATING.seatPitch;
+  const centerBlockW = SEATING.rowPlans.default.center * SEATING.seatPitch;
   const leftAisleX = -centerBlockW / 2 - SEATING.aisleWidth / 2;
   const rightAisleX = centerBlockW / 2 + SEATING.aisleWidth / 2;
   return [leftAisleX, rightAisleX];

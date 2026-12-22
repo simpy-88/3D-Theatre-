@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { DEFAULT_SELECTED_SEAT } from "./config.js";
 import { createAnimatedScreenTexture } from "./textures.js";
 import { buildAuditorium } from "./auditorium.js";
 import { buildSeats } from "./seats.js";
@@ -202,10 +203,10 @@ async function initApp() {
     });
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x06070b);
-    scene.fog = new THREE.FogExp2(0x080a10, 0.015);
+    scene.background = new THREE.Color(0x05070c);
+    scene.fog = new THREE.FogExp2(0x070a12, 0.011);
 
-    const camera = new THREE.PerspectiveCamera(58, width / height, 0.08, 80);
+    const camera = new THREE.PerspectiveCamera(58, width / height, 0.08, 120);
 
     // Step 3: Movie Screen Display Texture
     stage = "Generating CinemaScope screen display";
@@ -219,9 +220,9 @@ async function initApp() {
     await yieldToPaint();
     auditorium = buildAuditorium(scene, screenManager.texture);
 
-    // Step 5: Shared 160 Cinema Seats (single source of truth for 2D & 3D)
-    stage = "Building 160 cinema seats & sightlines";
-    loader.setProgress(76, "Building 160 cinema seats & sightlines…");
+    // Step 5: Shared ~440 IMAX Cinema Seats (InstancedMesh single source of truth)
+    stage = "Building 440 IMAX seats & curved risers";
+    loader.setProgress(76, "Building 440 IMAX seats & sightlines…");
     await yieldToPaint();
     seats = buildSeats(scene);
 
@@ -276,10 +277,10 @@ async function initApp() {
       onHover: (seatId) => setHoveredSeat(seatId),
     });
 
-    // Populate capacity summary & initial synchronized selection (Row E · Seat 8)
+    // Populate capacity summary & initial synchronized selection (Row H · Seat 14)
     const stats = seats.getSeatStats();
-    capacitySummary.textContent = `${stats.total} seats · ${stats.available} available · ${stats.unavailable} unavailable`;
-    selectSeat("E8", "init");
+    capacitySummary.textContent = `${stats.total} seats (reference layout) · ${stats.available} available · ${stats.unavailable} unavailable`;
+    selectSeat(DEFAULT_SELECTED_SEAT, "init");
 
     // Raycasting & Drag-vs-Click State
     const raycaster = new THREE.Raycaster();
@@ -304,9 +305,13 @@ async function initApp() {
           : null;
 
       for (let i = 0; i < hits.length; i++) {
-        const hitSeatId = hits[i].object.userData.seatId;
-        if (hitSeatId === activeSeatId) continue;
-        return seats.seatsById.get(hitSeatId) || null;
+        const hit = hits[i];
+        const seat =
+          typeof hit.instanceId === "number"
+            ? seats.getSeatByInstanceId(hit.instanceId)
+            : seats.seatsById.get(hit.object.userData?.seatId);
+        if (!seat || seat.id === activeSeatId) continue;
+        return seat;
       }
       return null;
     }

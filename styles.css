@@ -66,14 +66,14 @@ body {
 
 /* LEFT PANEL – 2D Seat Selection Interface */
 .left-panel {
-  flex: 0 0 420px;
-  width: 420px;
+  flex: 0 0 478px;
+  width: 478px;
   height: 100%;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: linear-gradient(180deg, #0d1018 0%, #090b10 100%);
+  background: linear-gradient(180deg, #0b0e16 0%, #07090f 100%);
   border-right: 1px solid var(--border-subtle);
   overflow-y: auto;
   scrollbar-width: thin;
@@ -164,7 +164,7 @@ body {
 .seat-map-grid {
   display: flex;
   flex-direction: column;
-  gap: 3.5px;
+  gap: 2.5px;
   width: 100%;
 }
 
@@ -172,15 +172,15 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .seat-row-label {
-  flex: 0 0 13px;
+  flex: 0 0 11px;
   text-align: center;
-  font-size: 0.62rem;
+  font-size: 0.56rem;
   font-weight: 700;
-  color: #8a95aa;
+  color: #8a96ad;
   user-select: none;
 }
 
@@ -193,24 +193,24 @@ body {
 .seat-block {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
 }
 
 .seat-aisle-spacer {
-  flex: 0 0 9px;
+  flex: 0 0 6px;
 }
 
 .seat-btn {
   appearance: none;
-  width: 17px;
-  height: 17px;
+  width: 12.5px;
+  height: 13.5px;
   padding: 0;
-  border-radius: 3.5px;
+  border-radius: 2.5px;
   border: 1px solid var(--seat-available-border);
   background: var(--seat-available-bg);
   color: var(--seat-available-text);
   font-family: inherit;
-  font-size: 0.54rem;
+  font-size: 0.44rem;
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -825,9 +825,9 @@ body {
 
 @media (max-width: 480px) {
   .seat-btn {
-    width: 17px;
-    height: 19px;
-    font-size: 0.52rem;
+    width: 11px;
+    height: 13px;
+    font-size: 0.39rem;
   }
 
   .seat-details-grid {

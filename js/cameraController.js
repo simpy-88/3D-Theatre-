@@ -27,9 +27,9 @@ export function createCameraController(camera, domElement, onModeChange) {
   controls.minPolarAngle = 0.08;
   controls.maxPolarAngle = Math.PI - 0.1;
 
-  // Smooth zoom distances suited to the interior auditorium volume
-  controls.minDistance = 0.85;
-  controls.maxDistance = 10.6;
+  // Smooth zoom distances suited to the large 23m × 27m IMAX auditorium volume
+  controls.minDistance = 1.0;
+  controls.maxDistance = 16.5;
   controls.rotateSpeed = 0.55;
   controls.zoomSpeed = 0.85;
 
@@ -256,7 +256,7 @@ export function createCameraController(camera, domElement, onModeChange) {
   }
 
   function getLocalFloorY(z) {
-    if (z < ROOM.stageEndZ) return ROOM.stageHeight;
+    if (z < ROOM.frontApronZ) return ROOM.stageHeight;
     const firstRowEdgeZ = SEATING.firstRowZ - SEATING.rowPitch / 2;
     if (z < firstRowEdgeZ) return 0;
     const rowIdx = Math.min(
